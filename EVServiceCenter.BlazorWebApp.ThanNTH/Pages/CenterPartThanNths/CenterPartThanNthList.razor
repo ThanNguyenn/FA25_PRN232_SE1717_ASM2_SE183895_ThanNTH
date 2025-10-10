@@ -1,0 +1,116 @@
+﻿@page "/CenterPartThanNths/CenterPartThanNthList"
+@using EVServiceCenter.BlazorWebApp.ThanNTH.GraphQLClients
+@using EVServiceCenter.BlazorWebApp.ThanNTH.Models
+@inject GraphQLConsumer GraphQLService
+@inject NavigationManager NavigationManager
+
+<div class="list-container">
+    <h3>DATA LOG :: CENTER PART INVENTORY</h3>
+
+    @if (CenterPartThanNths == null)
+    {
+        <div class="loading-message">
+            <span class="glitch-text">ACCESSING NETWORK...</span>
+            <span class="loading-bar"></span>
+        </div>
+    }
+    else
+    {
+        <div class="action-bar mb-3">
+            <a class="btn btn-primary" href="/CenterPartThanNths/CenterPartThanNthForm">
+                + CREATE NEW LOG
+            </a>
+        </div>
+
+        <div class="data-table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Part ID</th>
+                        <th>Center ID</th>
+                        <th>Available QTY</th>
+                        <th>Min QTY</th>
+                        <th>Status</th>
+                        <th>Description</th>
+                        <th class="text-center">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in CenterPartThanNths)
+                    {
+                        <tr>
+                            <td>@item.CenterPartThanNthid</td>
+                            <td>@item.PartId</td>
+                            <td>@item.CenterId</td>
+                            <td class="@(item.AvailableQuantity < item.MinimumQuantity ? "status-low" : "")">
+                                @item.AvailableQuantity
+                            </td>
+                            <td>@item.MinimumQuantity</td>
+                            <td>@item.PartStatus</td>
+                            <td class="description-cell">@item.Description</td>
+                            <td class="action-cell">
+                                <button class="btn btn-detail" @onclick="() => NavigateToDetail(item.CenterPartThanNthid)">DETAIL</button>
+                                <button class="btn btn-edit" @onclick="() => NavigateToEdit(item.CenterPartThanNthid)">EDIT</button>
+                                <button class="btn btn-delete" @onclick="() => ConfirmDelete(item.CenterPartThanNthid)">DELETE</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<CenterPartThanNth>? CenterPartThanNths;
+    private bool isDeleting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(666); // cyberpunk delay
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            CenterPartThanNths = await GraphQLService.GetCenterPartThanNths();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error retrieving data: {e.Message}");
+            CenterPartThanNths = new List<CenterPartThanNth>();
+        }
+    }
+
+    private void NavigateToEdit(long id)
+        => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthForm/{id}");
+    private void NavigateToDetail(long id) { }
+
+    private async Task ConfirmDelete(long id)
+    {
+        // if (isDeleting) return;
+
+        // if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete record #{id}?"))
+        // {
+        //     isDeleting = true;
+        //     try
+        //     {
+        //         var result = await GraphQLService.DeleteCenterPartThanNth((int)id);
+        //         if (result)
+        //             CenterPartThanNths?.RemoveAll(x => x.CenterPartThanNthid == id);
+        //     }
+        //     catch (Exception e)
+        //     {
+        //         Console.WriteLine($"Delete failed: {e.Message}");
+        //     }
+        //     finally
+        //     {
+        //         isDeleting = false;
+        //         StateHasChanged();
+        //     }
+        // }
+    }
+}

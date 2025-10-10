@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EVServiceCenter.Services.Th
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EVServiceCenter.GraphQLWebAPI.ThanNTH", "EVServiceCenter.GraphQLWebAPI.ThanNTH\EVServiceCenter.GraphQLWebAPI.ThanNTH.csproj", "{992814DA-CFEE-4CB7-A69F-647681ED6687}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EVServiceCenter.BlazorWebApp.ThanNTH", "EVServiceCenter.BlazorWebApp.ThanNTH\EVServiceCenter.BlazorWebApp.ThanNTH.csproj", "{CE12AFF3-BBFE-4F24-8D99-058357708ED1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{992814DA-CFEE-4CB7-A69F-647681ED6687}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{992814DA-CFEE-4CB7-A69F-647681ED6687}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{992814DA-CFEE-4CB7-A69F-647681ED6687}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CE12AFF3-BBFE-4F24-8D99-058357708ED1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CE12AFF3-BBFE-4F24-8D99-058357708ED1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CE12AFF3-BBFE-4F24-8D99-058357708ED1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CE12AFF3-BBFE-4F24-8D99-058357708ED1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

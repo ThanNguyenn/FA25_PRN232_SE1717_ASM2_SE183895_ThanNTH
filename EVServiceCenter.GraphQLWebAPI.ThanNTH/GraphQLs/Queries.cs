@@ -28,4 +28,16 @@ public class Queries
     {
         return await _serviceProviders.CenterPartThanNthService.SaerchWithPagingAsync(centerPartThanNthSearchRequest);
     }
+
+    public async Task<List<PartThanNth>> GetParts()
+    {
+        return await _serviceProviders.PartThanNthService.GetAllPartsAsync();
+    }
+
+    public async Task<List<ServiceCenterHieupt>> GetCenters()
+    {
+        return await _serviceProviders.ServiceCenterHieuPTService.GetAll();
+    }
+
+
 }

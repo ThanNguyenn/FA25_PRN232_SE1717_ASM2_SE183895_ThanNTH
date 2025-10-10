@@ -1,0 +1,141 @@
+﻿@page "/CenterPartThanNths/CenterPartThanNthForm"
+@page "/CenterPartThanNths/CenterPartThanNthForm/{id:int?}"
+@using EVServiceCenter.BlazorWebApp.ThanNTH.Models
+@inject NavigationManager NavigationManager
+@inject GraphQLClients.GraphQLConsumer GraphQLService
+
+<div class="form-wrapper">
+    <div class="form-container">
+        <h3>@(id.HasValue ? "Edit Center Part Configuration" : "Create Center Part Configuration")</h3>
+
+        <EditForm Model="@CenterPart" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+
+            <div class="mb-3">
+                <label class="form-label">Part</label>
+                <InputSelect @bind-Value="CenterPart.PartId" class="form-select">
+                    <option value="">-- Select Part --</option>
+                    @if (Parts is not null)
+                    {
+                        @foreach (var part in Parts)
+                        {
+                            <option value="@part.PartThanNthid">@part.PartName</option>
+                        }
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Center</label>
+                <InputSelect @bind-Value="CenterPart.CenterId" class="form-select">
+                    <option value="">-- Select Center --</option>
+                    @if (Centers is not null)
+                    {
+                        @foreach (var center in Centers)
+                        {
+                            <option value="@center.ServiceCenterHieuptId">@center.ServiceCenterName</option>
+                        }
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Available Quantity</label>
+                <InputNumber @bind-Value="CenterPart.AvailableQuantity" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Minimum Quantity</label>
+                <InputNumber @bind-Value="CenterPart.MinimumQuantity" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <InputTextArea @bind-Value="CenterPart.Description" class="form-control" rows="3" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Part Status</label>
+                <InputText @bind-Value="CenterPart.PartStatus" class="form-control" />
+            </div>
+
+            <div class="mb-3 form-check">
+                <InputCheckbox @bind-Value="isDeleted" class="form-check-input" />
+                <label class="form-check-label">Mark as inactive (archived)</label>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int? id { get; set; }
+
+    private CenterPartThanNth CenterPart = new();
+    private List<PartThanNth>? Parts;
+    private List<ServiceCenterHieupt>? Centers;
+
+    private bool isDeleted
+    {
+        get => CenterPart.IsDeleted ?? false;
+        set => CenterPart.IsDeleted = value;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Parts = await GraphQLService.GetPartThanNths();
+        Centers = await GraphQLService.GetServiceCenterHieupts();
+
+        if (id.HasValue)
+        {
+            var existing = await GraphQLService.GetCenterPartThanNthById(id.Value);
+            CenterPart = new CenterPartThanNth
+            {
+                CenterPartThanNthid = existing.CenterPartThanNthid,
+                PartId = existing.PartId,
+                CenterId = existing.CenterId,
+                AvailableQuantity = existing.AvailableQuantity,
+                MinimumQuantity = existing.MinimumQuantity,
+                Description = existing.Description,
+                PartStatus = existing.PartStatus,
+                IsDeleted = existing.IsDeleted
+            };
+        }
+        else
+        {
+            CenterPart = new CenterPartThanNth
+            {
+                AvailableQuantity = 10,
+                MinimumQuantity = 1,
+                PartStatus = "Active",
+                PartId = Parts?.FirstOrDefault()?.PartThanNthid,
+                CenterId = (int)Centers?.FirstOrDefault()?.ServiceCenterHieuptId!
+            };
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            if (CenterPart.CenterPartThanNthid > 0)
+                await GraphQLService.UpdateCenterPartThanNth(CenterPart);
+            else
+                await GraphQLService.CreateCenterPartThanNth(CenterPart);
+
+            NavigationManager.NavigateTo("/CenterPartThanNths/CenterPartThanNthList");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving data: {ex.Message}");
+        }
+    }
+
+    private void Cancel() =>
+        NavigationManager.NavigateTo("/CenterPartThanNths/CenterPartThanNthList");
+}
