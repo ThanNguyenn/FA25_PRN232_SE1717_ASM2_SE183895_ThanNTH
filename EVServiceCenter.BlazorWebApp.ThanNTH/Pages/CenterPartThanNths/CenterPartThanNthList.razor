@@ -87,7 +87,8 @@
 
     private void NavigateToEdit(long id)
         => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthForm/{id}");
-    private void NavigateToDetail(long id) { }
+    private void NavigateToDetail(long id)
+    => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthDetail/{id}");
 
     private async Task ConfirmDelete(long id)
     {
