@@ -1,6 +1,7 @@
 ﻿using EVServiceCenter.BlazorWebApp.ThanNTH.Models;
 using GraphQL;
 using GraphQL.Client.Abstractions;
+using EVServiceCenter.BlazorWebApp.ThanNTH.ModelExtensions;
 
 namespace EVServiceCenter.BlazorWebApp.ThanNTH.GraphQLClients;
 
@@ -74,6 +75,27 @@ public class GraphQLConsumer
             var result = response.Data.updateCenterPartThanNth;
             return result;
 
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
+    }
+
+    public async Task<bool> DeleteCenterPartThanNth(int id)
+    {
+        try
+        {
+            var graphQLRequest = new GraphQLRequest()
+            {
+                Query = $@"mutation {{
+    deleteCenterPartThanNth(id: {id})
+}}"
+            };
+
+            var response = await _graphQLClient.SendMutationAsync<DeleteCenterPartThanNthGraphQlResponse>(graphQLRequest);
+            return response.Data.deleteCenterPartThanNth;
         }
         catch (Exception)
         {
@@ -174,5 +196,50 @@ query {{
             throw;
         }
 
+    }
+
+    public async Task<PaginationResult<List<CenterPartThanNth>>> SearchCenterPartThanNthsWithPaging(
+    CenterPartThanNthSearchRequest centerPartThanNthSearchRequest)
+    {
+        var graphQLRequest = new GraphQLRequest()
+        {
+            Query = @"
+query SearchWithPaging($input: CenterPartThanNthSearchRequestInput!) {
+    searchWithPaing(centerPartThanNthSearchRequest: $input) {
+        totalPages
+        currentPage
+        pageSize
+        totaItems
+        items {
+            centerPartThanNthid
+            partId
+            centerId
+            availableQuantity
+            minimumQuantity
+            description
+            partStatus
+            isDeleted
+            createDate
+            updateDate
+        }
+    }
+}",
+            Variables = new { input = centerPartThanNthSearchRequest }
+        };
+
+        var response = await _graphQLClient
+            .SendQueryAsync<PaginationResultOfCenterPartThanNthGraphQlResponse>(graphQLRequest);
+
+        var gqlData = response.Data?.searchWithPaing
+            ?? throw new Exception("GraphQL returned no data.");
+
+        return new PaginationResult<List<CenterPartThanNth>>
+        {
+            TotalPages = gqlData.TotalPages,
+            CurrentPage = gqlData.CurrentPage,
+            PageSize = gqlData.PageSize,
+            TotaItems = gqlData.TotaItems,
+            Items = gqlData.Items
+        };
     }
 }

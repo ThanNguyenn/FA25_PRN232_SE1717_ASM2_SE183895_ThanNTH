@@ -3,11 +3,12 @@
 @using EVServiceCenter.BlazorWebApp.ThanNTH.Models
 @inject GraphQLConsumer GraphQLService
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 
 <div class="list-container">
     <h3>DATA LOG :: CENTER PART INVENTORY</h3>
 
-    @if (CenterPartThanNths == null)
+    @if (CenterPartThanNths == null || isLoading)
     {
         <div class="loading-message">
             <span class="glitch-text">ACCESSING NETWORK...</span>
@@ -17,58 +18,104 @@
     else
     {
         <div class="action-bar mb-3">
-            <a class="btn btn-primary" href="/CenterPartThanNths/CenterPartThanNthForm">
-                + CREATE NEW LOG
-            </a>
+            <div class="search-container">
+                <input type="text"
+                       @bind="searchTerm"
+                       placeholder="Search by Part Name..."
+                       class="search-input neon-input" />
+
+                <select @bind="searchStatus" class="search-input neon-input">
+                    <option value="">-- Status --</option>
+                    <option value="Available">Available</option>
+                    <option value="LowStock">Low Stock</option>
+                    <option value="Unavailable">Unavailable</option>
+                </select>
+
+                <input type="number"
+                       @bind="searchQuantity"
+                       placeholder="Min Available Quantity"
+                       class="search-input neon-input" />
+
+                <button class="btn btn-primary" @onclick="SearchAsync">SEARCH</button>
+                <button class="btn btn-primary" @onclick="ClearSearch">CLEAR</button>
+
+                <a class="btn btn-primary" href="/CenterPartThanNths/CenterPartThanNthForm">
+                    + CREATE NEW LOG
+                </a>
+            </div>
         </div>
 
-        <div class="data-table-wrapper">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Part ID</th>
-                        <th>Center ID</th>
-                        <th>Available QTY</th>
-                        <th>Min QTY</th>
-                        <th>Status</th>
-                        <th>Description</th>
-                        <th class="text-center">ACTIONS</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in CenterPartThanNths)
-                    {
+        @if (CenterPartThanNths != null && CenterPartThanNths.Count > 0)
+        {
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <td>@item.CenterPartThanNthid</td>
-                            <td>@item.PartId</td>
-                            <td>@item.CenterId</td>
-                            <td class="@(item.AvailableQuantity < item.MinimumQuantity ? "status-low" : "")">
-                                @item.AvailableQuantity
-                            </td>
-                            <td>@item.MinimumQuantity</td>
-                            <td>@item.PartStatus</td>
-                            <td class="description-cell">@item.Description</td>
-                            <td class="action-cell">
-                                <button class="btn btn-detail" @onclick="() => NavigateToDetail(item.CenterPartThanNthid)">DETAIL</button>
-                                <button class="btn btn-edit" @onclick="() => NavigateToEdit(item.CenterPartThanNthid)">EDIT</button>
-                                <button class="btn btn-delete" @onclick="() => ConfirmDelete(item.CenterPartThanNthid)">DELETE</button>
-                            </td>
+                            <th>ID</th>
+                            <th>Part ID</th>
+                            <th>Center ID</th>
+                            <th>Available QTY</th>
+                            <th>Min QTY</th>
+                            <th>Status</th>
+                            <th>Description</th>
+                            <th class="text-center">ACTIONS</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in CenterPartThanNths)
+                        {
+                            <tr>
+                                <td>@item.CenterPartThanNthid</td>
+                                <td>@item.PartId</td>
+                                <td>@item.CenterId</td>
+                                <td class="@(item.AvailableQuantity < item.MinimumQuantity ? "status-low" : "")">
+                                    @item.AvailableQuantity
+                                </td>
+                                <td>@item.MinimumQuantity</td>
+                                <td>@item.PartStatus</td>
+                                <td class="description-cell">@item.Description</td>
+                                <td class="action-cell">
+                                    <button class="btn btn-detail" @onclick="() => NavigateToDetail(item.CenterPartThanNthid)">DETAIL</button>
+                                    <button class="btn btn-edit" @onclick="() => NavigateToEdit(item.CenterPartThanNthid)">EDIT</button>
+                                    <button class="btn btn-delete" @onclick="() => ConfirmDelete(item.CenterPartThanNthid)">DELETE</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination-bar">
+                <button class="btn btn-nav" disabled="@(_currentPage == 1)" @onclick="PrevPage">PREV</button>
+                <span>PAGE @_currentPage / @_totalPages</span>
+                <button class="btn btn-nav" disabled="@(_currentPage == _totalPages)" @onclick="NextPage">NEXT</button>
+            </div>
+        }
+        else
+        {
+            <div class="no-data">
+                <span class="glitch-text">NO DATA FOUND</span>
+            </div>
+        }
     }
 </div>
 
 @code {
     private List<CenterPartThanNth>? CenterPartThanNths;
     private bool isDeleting = false;
+    private bool isLoading = false;
+
+    private string searchTerm = string.Empty;
+    private string searchStatus = string.Empty;
+    private int? searchQuantity = null;
+
+    private int _currentPage = 1;
+    private int _totalPages = 1;
+    private int _pageSize = 5;
 
     protected override async Task OnInitializedAsync()
     {
-        await Task.Delay(666); // cyberpunk delay
+        await Task.Delay(666);
         await LoadData();
     }
 
@@ -76,42 +123,101 @@
     {
         try
         {
-            CenterPartThanNths = await GraphQLService.GetCenterPartThanNths();
+            isLoading = true;
+
+            var searchRequest = new ModelExtensions.CenterPartThanNthSearchRequest
+            {
+                PartName = string.IsNullOrWhiteSpace(searchTerm) ? null : searchTerm,
+                PartStatus = string.IsNullOrWhiteSpace(searchStatus) ? null : searchStatus,
+                AvailableQuantity = searchQuantity,
+                CurrentPage = _currentPage,
+                PageSize = _pageSize
+            };
+
+            var result = await GraphQLService.SearchCenterPartThanNthsWithPaging(searchRequest);
+
+            CenterPartThanNths = result.Items ?? new List<CenterPartThanNth>();
+            _totalPages = result.TotalPages;
         }
         catch (Exception e)
         {
             Console.WriteLine($"Error retrieving data: {e.Message}");
             CenterPartThanNths = new List<CenterPartThanNth>();
         }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        _currentPage = 1;
+        await LoadData();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = string.Empty;
+        searchStatus = string.Empty;
+        searchQuantity = null;
+        _currentPage = 1;
+        await LoadData();
+    }
+
+    private async Task NextPage()
+    {
+        if (_currentPage < _totalPages)
+        {
+            _currentPage++;
+            await LoadData();
+        }
+    }
+
+    private async Task PrevPage()
+    {
+        if (_currentPage > 1)
+        {
+            _currentPage--;
+            await LoadData();
+        }
     }
 
     private void NavigateToEdit(long id)
         => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthForm/{id}");
+
     private void NavigateToDetail(long id)
-    => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthDetail/{id}");
+        => NavigationManager.NavigateTo($"/CenterPartThanNths/CenterPartThanNthDetail/{id}");
 
     private async Task ConfirmDelete(long id)
     {
-        // if (isDeleting) return;
+        if (isDeleting) return;
 
-        // if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete record #{id}?"))
-        // {
-        //     isDeleting = true;
-        //     try
-        //     {
-        //         var result = await GraphQLService.DeleteCenterPartThanNth((int)id);
-        //         if (result)
-        //             CenterPartThanNths?.RemoveAll(x => x.CenterPartThanNthid == id);
-        //     }
-        //     catch (Exception e)
-        //     {
-        //         Console.WriteLine($"Delete failed: {e.Message}");
-        //     }
-        //     finally
-        //     {
-        //         isDeleting = false;
-        //         StateHasChanged();
-        //     }
-        // }
+        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete record #{id}?");
+        if (!confirmed) return;
+
+        isDeleting = true;
+        try
+        {
+            var result = await GraphQLService.DeleteCenterPartThanNth((int)id);
+            if (result)
+            {
+                await LoadData();
+            }
+            else
+            {
+                Console.WriteLine($"Delete failed for record #{id}");
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Delete failed: {e.Message}");
+        }
+        finally
+        {
+            isDeleting = false;
+            StateHasChanged();
+        }
     }
+
 }

@@ -242,3 +242,16 @@ h3 {
         background: #e0006a;
         box-shadow: 0 0 15px rgba(255, 0, 119, 0.9);
     }
+
+/* Add this new rule to your CSS block */
+.search-container .search-input,
+.search-container select {
+    /* Set a fixed height */
+    height: 40px;
+    /* Set line-height equal to height to vertically center the text/options */
+    line-height: 40px;
+    /* Best practice: includes padding/border in the height calculation */
+    box-sizing: border-box;
+    /* Ensure all elements align properly on the same line */
+    vertical-align: middle;
+}
